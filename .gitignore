@@ -1,0 +1,21 @@
+# Android/Gradle generated files
+**/.gradle/
+**/build/
+**/.idea/
+**/local.properties
+**/.externalNativeBuild/
+**/.cxx/
+**/captures/
+*.iml
+*.apk
+*.aab
+
+# Local environment and credentials
+.env
+.env.*
+*.jks
+*.keystore
+
+# OS/editor files
+.DS_Store
+Thumbs.db

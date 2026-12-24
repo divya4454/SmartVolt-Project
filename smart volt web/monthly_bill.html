@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monthly Bill - SmartVolt+</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="supabase.min.js"></script>
+</head>
+<body class="dashboard-body">
+    <div class="dash-container" style="padding-bottom: 40px;">
+
+        <!-- Header -->
+        <div class="flex-row mb-4" style="align-items: center; gap: 16px;">
+            <div class="icon-btn" onclick="history.back()" style="cursor:pointer; width:36px; height:36px; background:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:18px; box-shadow:0 1px 4px rgba(0,0,0,.1);">&#8249;</div>
+            <div>
+                <h2 class="m-0" style="font-size:22px; color:#001F3F;">Monthly Bill</h2>
+                <p class="text-muted small-text m-0" id="bill-month-label">Estimate for August</p>
+            </div>
+        </div>
+
+        <!-- Dark Summary Card -->
+        <div class="card dark-card" style="margin-bottom: 24px;">
+            <p class="text-gray small-text m-0 mb-2" id="dark-month-label">Estimated electricity bill for August</p>
+            <h1 style="color:#fff; font-size:42px; font-weight:800; margin:0 0 16px 0;" id="total-bill">&#8377;--</h1>
+            <div id="change-badge" style="display:none; background:rgba(239,68,68,.2); border-radius:8px; padding:6px 12px; display:inline-block;">
+                <span style="color:#ef4444; font-weight:bold; font-size:13px;" id="change-text">&#8599; calculating...</span>
+            </div>
+        </div>
+
+        <!-- Breakdown Card -->
+        <div class="card light-card p-0" style="overflow:hidden;">
+            <div class="bill-row">
+                <span class="text-muted">Current consumption</span>
+                <span id="br-consumption" class="fw-semibold">-- kWh</span>
+            </div>
+            <div class="bill-row">
+                <span class="text-muted">Estimated monthly units</span>
+                <span id="br-units" class="fw-semibold">-- units</span>
+            </div>
+            <div class="bill-row">
+                <span class="text-muted">Electricity tariff</span>
+                <span id="br-tariff" class="fw-semibold text-green">&#8377;--/kWh</span>
+            </div>
+            <div class="bill-row">
+                <span class="text-muted">Energy charges</span>
+                <span id="br-energy" class="fw-semibold">&#8377;--</span>
+            </div>
+            <div class="bill-row">
+                <span class="text-muted">Fixed charges</span>
+                <span id="br-fixed" class="fw-semibold">&#8377;120</span>
+            </div>
+            <div class="bill-row" style="border-bottom:none; background:#f8fafc;">
+                <span style="font-weight:800; color:#001F3F; font-size:15px;">Estimated total</span>
+                <span id="br-total" style="font-weight:800; color:#001F3F; font-size:15px;">&#8377;--</span>
+            </div>
+        </div>
+
+        <!-- Appliance Breakdown -->
+        <h4 style="margin-top:24px; margin-bottom:12px; color:#001F3F;">Appliance-wise breakdown</h4>
+        <div id="appliance-list"></div>
+
+    </div>
+
+    <style>
+        .bill-row { display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid #f3f4f6; }
+        .fw-semibold { font-weight:600; color:#001F3F; }
+    </style>
+
+    <script>
+    var _supabase = window.supabase.createClient(
+        'https://xweqtqlfvwihoesqimwu.supabase.co',
+        'sb_publishable_tEDd-GsFZFSFK-9zqojzIQ_V1wPQKJP'
+    );
+
+    function el(id) { return document.getElementById(id); }
+    function fmt(n) { return Math.round(n).toLocaleString('en-IN'); }
+
+    var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    var FIXED_CHARGE = 120;
+
+    async function init() {
+        var res = await _supabase.auth.getSession();
+        var session = res.data && res.data.session;
+        if (!session) { window.location.href = 'login.html'; return; }
+        var user = session.user;
+
+        var month = MONTHS[new Date().getMonth()];
+        el('bill-month-label').textContent = 'Estimate for ' + month;
+        el('dark-month-label').textContent = 'Estimated electricity bill for ' + month;
+
+        // Fetch data
+        var [appsRes, profRes] = await Promise.all([
+            _supabase.from('user_appliances').select('*').eq('user_id', user.id),
+            _supabase.from('profiles').select('tariff').eq('id', user.id).single()
+        ]);
+
+        var apps = appsRes.data || [];
+        var tariff = (profRes.data && profRes.data.tariff) ? parseFloat(profRes.data.tariff) : 7.50;
+
+        var totalKwh = apps.reduce(function(s, a) {
+            return s + (a.power_watts * a.usage_hours_day * (a.days_per_month || 30)) / 1000;
+        }, 0);
+
+        var energyCharges = totalKwh * tariff;
+        var total = energyCharges + FIXED_CHARGE;
+
+        el('total-bill').textContent = '₹' + fmt(total);
+        el('br-consumption').textContent = totalKwh.toFixed(1) + ' kWh';
+        el('br-units').textContent = Math.round(totalKwh) + ' units';
+        el('br-tariff').textContent = '₹' + tariff.toFixed(2) + '/kWh';
+        el('br-energy').textContent = '₹' + fmt(energyCharges);
+        el('br-fixed').textContent = '₹' + FIXED_CHARGE;
+        el('br-total').textContent = '₹' + fmt(total);
+
+        // Show change badge if more than 0
+        var changeBadge = el('change-badge');
+        changeBadge.style.display = 'inline-block';
+        el('change-text').textContent = '↗ Based on your ' + apps.length + ' appliance(s)';
+
+        // Appliance breakdown list
+        var listEl = el('appliance-list');
+        if (apps.length === 0) {
+            listEl.innerHTML = '<p class="text-muted text-center">No appliances added yet. <a href="appliances.html">Add one!</a></p>';
+        } else {
+            apps.forEach(function(a) {
+                var kwh = (a.power_watts * a.usage_hours_day * (a.days_per_month || 30)) / 1000;
+                var cost = kwh * tariff;
+                var div = document.createElement('div');
+                div.className = 'card light-card';
+                div.style = 'padding:14px 20px; margin-bottom:10px;';
+                div.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+                    '<div><p style="margin:0; font-weight:600; color:#001F3F;">' + a.name + '</p>' +
+                    '<p style="margin:0; font-size:12px; color:#6C7A89;">' + a.power_watts + 'W &middot; ' + a.usage_hours_day + ' hrs/day &middot; ' + (a.days_per_month || 30) + ' days</p></div>' +
+                    '<div style="text-align:right;"><p style="margin:0; font-weight:700; color:#001F3F;">₹' + fmt(cost) + '</p>' +
+                    '<p style="margin:0; font-size:12px; color:#6C7A89;">' + kwh.toFixed(1) + ' kWh</p></div></div>';
+                listEl.appendChild(div);
+            });
+        }
+    }
+
+    init();
+    </script>
+</body>
+</html>

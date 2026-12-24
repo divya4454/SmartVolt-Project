@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - SmartVolt+</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="supabase.min.js"></script>
+    <style>
+        .settings-card { background: #fff; border-radius: 20px; padding: 8px 16px; margin-bottom: 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
+        .settings-row { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px solid #f3f4f6; cursor: pointer; }
+        .settings-row:last-child { border-bottom: none; }
+        .settings-row:hover .row-text { color: #22c55e; }
+        .row-left { display: flex; align-items: center; gap: 16px; }
+        .row-icon { width: 36px; height: 36px; border-radius: 50%; background: #f8fafc; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #001F3F; }
+        .row-text { font-size: 15px; font-weight: 600; color: #001F3F; transition: 0.2s; }
+        .row-arrow { color: #9ca3af; font-size: 18px; }
+        .top-nav { display: flex; align-items: center; margin-bottom: 24px; }
+        .back-btn { width: 36px; height: 36px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: bold; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.1); margin-right: 16px; }
+    </style>
+</head>
+<body class="dashboard-body" style="background:#f4f7fa;">
+    <div class="dash-container" style="padding-bottom: 80px;">
+
+        <!-- ================= MAIN PROFILE VIEW ================= -->
+        <div id="view-profile">
+            <h1 style="color: #001F3F; margin-bottom: 16px;">Profile</h1>
+            
+            <div class="card" style="background: #fff; display: flex; align-items: center; gap: 16px; margin-bottom: 32px;">
+                <div id="user-initials" style="width: 60px; height: 60px; border-radius: 50%; background: #001F3F; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold;">--</div>
+                <div>
+                    <h2 id="disp-name" style="margin: 0; color: #001F3F; font-size: 18px;">Loading...</h2>
+                    <p id="disp-email" style="margin: 2px 0; color: #6C7A89; font-size: 13px;">loading@email.com</p>
+                    <div id="disp-home" style="display: inline-block; padding: 4px 12px; background: #e0e7ff; color: #4f46e5; border-radius: 12px; font-size: 12px; font-weight: 600; margin-top: 6px;">Apartment</div>
+                </div>
+            </div>
+
+            <p class="text-muted small-text" style="margin-bottom: 8px; font-weight: 600;">SETTINGS</p>
+            <div class="settings-card">
+                <div class="settings-row" onclick="showEditProfile()">
+                    <div class="row-left">
+                        <div class="row-icon">&#128100;</div>
+                        <div class="row-text">Edit Profile</div>
+                    </div>
+                    <div class="row-arrow">&#8250;</div>
+                </div>
+                <div class="settings-row" onclick="showTariff()">
+                    <div class="row-left">
+                        <div class="row-icon">&#9889;</div>
+                        <div class="row-text">Electricity Tariff</div>
+                    </div>
+                    <div class="row-arrow" id="disp-tariff" style="font-size: 14px; font-weight: 600;">₹--/kWh</div>
+                </div>
+                <div class="settings-row" onclick="showBudgetEdit()">
+                    <div class="row-left">
+                        <div class="row-icon">&#128176;</div>
+                        <div class="row-text">Energy Budget</div>
+                    </div>
+                    <div class="row-arrow" id="disp-budget" style="font-size: 14px; font-weight: 600;">₹--</div>
+                </div>
+                <div class="settings-row" onclick="showHelp()">
+                    <div class="row-left">
+                        <div class="row-icon">&#10067;</div>
+                        <div class="row-text">Help & Support</div>
+                    </div>
+                    <div class="row-arrow">&#8250;</div>
+                </div>
+            </div>
+
+            <p class="text-muted small-text" style="margin-bottom: 8px; font-weight: 600;">ACCOUNT</p>
+            <div class="settings-card">
+                <div class="settings-row" onclick="logout()">
+                    <div class="row-left">
+                        <div class="row-icon" style="color: #ef4444; background: #fee2e2;">&#128682;</div>
+                        <div class="row-text" style="color: #ef4444;">Logout</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= EDIT PROFILE VIEW ================= -->
+        <div id="view-edit" style="display: none;">
+            <div class="top-nav">
+                <div class="back-btn" onclick="showProfile()">&#8249;</div>
+                <h2 style="margin: 0; color: #001F3F;">Edit Profile</h2>
+            </div>
+
+            <div class="input-group">
+                <label>Full Name</label>
+                <input type="text" id="edit-name" class="simple-input" placeholder="e.g. Aarav Sharma">
+            </div>
+
+            <div class="input-group">
+                <label>Email</label>
+                <input type="email" id="edit-email" class="simple-input" disabled style="background: #f8fafc; color: #64748b;">
+            </div>
+
+            <div class="input-group">
+                <label>Phone Number</label>
+                <input type="tel" id="edit-phone" class="simple-input" placeholder="+91 98765 43210">
+            </div>
+
+            <div class="input-group" style="margin-bottom: 32px;">
+                <label>Home Type</label>
+                <select id="edit-home" class="simple-input">
+                    <option>Apartment</option>
+                    <option>Independent House</option>
+                    <option>Villa</option>
+                    <option>Office</option>
+                </select>
+            </div>
+
+            <button class="btn-primary" onclick="saveProfile()">Save Changes</button>
+        </div>
+
+        
+        <!-- ================= EDIT TARIFF VIEW ================= -->
+        <div id="view-tariff" style="display: none;">
+            <div class="top-nav">
+                <div class="back-btn" onclick="showProfile()">&#8249;</div>
+                <h2 style="margin: 0; color: #001F3F;">Electricity Tariff</h2>
+            </div>
+            
+            <p style="color: #6C7A89; font-size: 14px; margin-bottom: 24px;">Update your per-unit electricity rate to get accurate bill estimates.</p>
+
+            <div class="input-group" style="margin-bottom: 32px;">
+                <label>Tariff Rate (per kWh)</label>
+                <div style="display: flex; align-items: center;">
+                    <span style="padding: 12px; background: #f8fafc; border: 1px solid #e5e7eb; border-right: none; border-radius: 12px 0 0 12px; color: #6C7A89; font-weight: bold;">₹</span>
+                    <input type="number" step="0.1" id="edit-tariff" class="simple-input" style="border-radius: 0 12px 12px 0;" placeholder="7.50">
+                </div>
+            </div>
+
+            <button class="btn-primary" onclick="saveTariff()">Update Tariff</button>
+        </div>
+
+        <!-- ================= ENERGY BUDGET VIEW ================= -->
+        <div id="view-budget" style="display: none;">
+            <div class="top-nav">
+                <div class="back-btn" onclick="showProfile()">&#8249;</div>
+                <h2 style="margin: 0; color: #001F3F;">Energy Budget</h2>
+            </div>
+            
+            <div class="card" style="text-align: center; margin-bottom: 24px;">
+                <div style="position: relative; width: 200px; height: 200px; margin: 0 auto;">
+                    <canvas id="budgetChart"></canvas>
+                    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">
+                        <p id="budg-used" style="font-size: 28px; font-weight: 800; color: #001F3F; margin: 0;">₹0</p>
+                        <p id="budg-of" style="font-size: 13px; color: #6C7A89; margin: 0;">of ₹0</p>
+                    </div>
+                </div>
+                <div id="budg-badge" style="display: inline-block; padding: 6px 12px; border-radius: 12px; font-size: 12px; font-weight: bold; margin-top: -10px;">0% of budget</div>
+            </div>
+
+            <div class="flex-between card light-card mb-3">
+                <div class="text-muted small-text">Monthly limit</div>
+                <div class="font-bold" id="budg-limit" style="font-size: 16px; color: #001F3F;">₹0</div>
+            </div>
+            
+            <div class="flex-between card light-card mb-3">
+                <div class="text-muted small-text">Estimated bill</div>
+                <div class="font-bold" id="budg-est" style="font-size: 16px; color: #001F3F;">₹0</div>
+            </div>
+            
+            <div class="flex-between card light-card mb-3">
+                <div class="text-muted small-text">Remaining budget</div>
+                <div class="font-bold" id="budg-rem" style="color: #22c55e; font-size: 16px;">₹0</div>
+            </div>
+
+            <button class="btn-primary mt-3" onclick="showBudgetEdit()">Edit Budget Limit</button>
+        </div>
+
+    
+        <!-- ================= EDIT BUDGET LIMIT VIEW ================= -->
+        <div id="view-budget-edit" style="display: none;">
+            <div class="top-nav">
+                <div class="back-btn" onclick="showBudget()">&#8249;</div>
+                <h2 style="margin: 0; color: #001F3F;">Edit Budget Limit</h2>
+            </div>
+            
+            <p style="color: #6C7A89; font-size: 14px; margin-bottom: 24px;">Set a monthly energy budget to track your spending.</p>
+
+            <div class="input-group" style="margin-bottom: 32px;">
+                <label>Monthly Budget Limit</label>
+                <div style="display: flex; align-items: center;">
+                    <span style="padding: 12px; background: #f8fafc; border: 1px solid #e5e7eb; border-right: none; border-radius: 12px 0 0 12px; color: #6C7A89; font-weight: bold;">₹</span>
+                    <input type="number" id="edit-budget" class="simple-input" style="border-radius: 0 12px 12px 0;" placeholder="2500">
+                </div>
+            </div>
+
+            <button class="btn-primary" onclick="saveBudget()">Save Budget</button>
+        </div>
+
+    
+        <!-- ================= HELP & SUPPORT VIEW ================= -->
+        <div id="view-help" style="display: none;">
+            <div class="top-nav">
+                <div class="back-btn" onclick="showProfile()">&#8249;</div>
+                <h2 style="margin: 0; color: #001F3F;">Help & Support</h2>
+            </div>
+            
+            <p style="color: #6C7A89; font-size: 14px; margin-bottom: 24px;">Need help? Check our frequently asked questions or contact support.</p>
+
+            <div class="card" style="background: #fff; padding: 20px; border-radius: 20px; margin-bottom: 24px;">
+                <h3 style="margin-top: 0; color: #001F3F; font-size: 16px;">Quick Tips</h3>
+                <ul style="color: #6C7A89; font-size: 14px; padding-left: 20px; line-height: 1.6;">
+                    <li><strong>1. Add Appliances:</strong> Go to the Appliances tab to list everything running in your home.</li>
+                    <li><strong>2. Track Usage:</strong> Enter accurate Watts and daily usage hours for better estimates.</li>
+                    <li><strong>3. Set Tariff:</strong> Make sure your per-unit rate matches your actual electricity provider's rate.</li>
+                    <li><strong>4. Set Budget:</strong> Choose a monthly spending limit to receive alerts when you get close.</li>
+                    <li><strong>5. View Analytics:</strong> Check the Analytics tab for a detailed breakdown of which appliance costs the most.</li>
+                    <li><strong>6. Real-time Status:</strong> Toggle appliances ON/OFF to see your live estimated daily cost update.</li>
+                    <li><strong>7. Profile Details:</strong> Keep your home type and email updated so we can send energy-saving reports.</li>
+                </ul>
+            </div>
+
+            <a href="mailto:support@smartvolt.com?subject=Need%20Help%20with%20SmartVolt" style="text-decoration: none;">
+                <button class="btn-primary" style="width: 100%;">Contact Support via Email</button>
+            </a>
+        </div>
+
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="bottom-nav">
+        <a href="dashboard.html" class="nav-item"><span class="nav-icon">&#127968;</span><span>Home</span></a>
+        <a href="appliances.html" class="nav-item"><span class="nav-icon">&#128268;</span><span>Appliances</span></a>
+        <a href="analytics.html" class="nav-item"><span class="nav-icon">&#128202;</span><span>Analytics</span></a>
+        <a href="profile.html" class="nav-item active"><span class="nav-icon">&#128100;</span><span>Profile</span></a>
+    </div>
+
+    <script src="profile.js"></script>
+</body>
+</html>

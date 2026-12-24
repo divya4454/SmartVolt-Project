@@ -1,0 +1,79 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - SmartVolt+</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="supabase.min.js"></script>
+</head>
+<body class="dashboard-body">
+    <div class="dash-container">
+        <!-- Header -->
+        <div class="dash-header">
+            <div>
+                <p class="greeting text-muted">Good Evening,</p>
+                <h1 class="user-name" id="user-display-name">Loading...</h1>
+            </div>
+            <div class="header-icons"><div class="icon-btn dark" id="user-avatar">?</div>
+            </div>
+        </div>
+
+        <!-- Main Bill Card -->
+        <div class="card dark-card">
+            <div class="flex-between">
+                <span class="text-gray">Estimated bill · August</span>
+                <span class="badge-red" id="dash-bill-change">--</span>
+            </div>
+            <h1 class="bill-amt" id="dash-bill">&#8377;--</h1>
+            <p class="text-gray small-text" id="dash-bill-sub">Calculating...</p>
+            <a href="monthly_bill.html" class="link-green mt-2 block">View bill details ❯</a>
+        </div>
+
+        <!-- Two Column Cards -->
+        <div class="grid-2">
+            <div class="card light-card">
+                <div class="icon-circle blue">⚡</div>
+                <p class="text-muted mt-2">Current usage</p>
+                <h2><span id="dash-cur-kwh">--</span> <span class="unit">kWh</span></h2><p class="text-muted small-text">Today, so far</p>
+            </div>
+            <div class="card light-card">
+                <div class="icon-circle green">↘</div>
+                <p class="text-muted mt-2">Projected today</p>
+                <h2><span id="dash-proj-kwh">--</span> <span class="unit">kWh</span></h2><p id="dash-proj-sub" class="text-green small-text">Calculating...</p>
+            </div>
+        </div>
+
+        <!-- Budget Card -->
+        <div class="card light-card">
+            <div class="flex-between">
+                <p class="fw-bold">Monthly budget</p>
+                <span class="badge-orange" id="dash-budget-badge" style="display:none">Near Limit</span>
+            </div>
+            <div class="flex-between align-end mt-2">
+                <h2 id="dash-budget">₹2,500</h2>
+                <span class="text-muted small-text" id="dash-pct">--% used</span>
+            </div>
+            <div class="progress-bar-bg mt-2">
+                <div class="progress-bar-fill" id="dash-progress" style="width: 0%;"></div>
+            </div>
+            <p class="text-muted small-text mt-2" id="dash-remaining">₹662 remaining this month</p>
+        </div>
+
+        </div>
+
+    <!-- Bottom Nav -->
+    <div class="bottom-nav">
+        <a href="dashboard.html" class="nav-item active"><span class="nav-icon">🏠</span><span>Home</span></a>
+        <a href="appliances.html" class="nav-item"><span class="nav-icon">🔌</span><span>Appliances</span></a>
+        <a href="analytics.html" class="nav-item"><span class="nav-icon">📊</span><span>Analytics</span></a>
+        <a href="profile.html" class="nav-item"><span class="nav-icon">👤</span><span>Profile</span></a>
+    </div>
+
+    <script src="dashboard.js"></script>
+</body>
+</html>
+
+
+
+

@@ -1,0 +1,110 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - SmartVolt+</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Load Supabase from local file so it is always ready -->
+    <script src="supabase.min.js"></script>
+</head>
+<body class="auth-body">
+    <div class="auth-container">
+        <div class="header-logo">
+            <div class="logo-box-small">
+                <svg viewBox="0 0 24 24" fill="white" class="lightning-icon-small"><path d="M13 2.05v6.95h5l-7 13v-6.95H6l7-13z"/></svg>
+            </div>
+            <h2>SmartVolt<span class="plus">+</span></h2>
+        </div>
+        
+        <h1 class="auth-title">Welcome back</h1>
+        <p class="auth-subtitle">Sign in to track your energy usage and bills.</p>
+
+        <form id="login-form">
+            <div class="input-group">
+                <label>Email</label>
+                <div class="input-wrapper">
+                    <span class="icon">&#9993;</span>
+                    <input type="email" id="email" placeholder="Enter your email" required>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Password</label>
+                <div class="input-wrapper">
+                    <span class="icon">&#128274;</span>
+                    <input type="password" id="password" placeholder="Enter your password" required>
+                    <span class="icon" style="cursor:pointer" onclick="var e=document.getElementById('password');e.type=e.type==='password'?'text':'password'">&#128065;</span>
+                </div>
+            </div>
+
+            <div class="forgot-pwd">
+                <a href="forgot.html">Forgot Password?</a>
+            </div>
+
+            <button type="button" id="login-btn" class="btn-primary" onclick="doLogin()">Login</button>
+        </form>
+
+        <div id="msg-area" style="margin-top:12px;text-align:center;color:red;display:none;"></div>
+
+        <div class="auth-footer">
+            <span class="divider">New to SmartVolt+?</span>
+            <a href="register.html" class="btn-secondary">Create Account</a>
+        </div>
+    </div>
+    
+<script>
+// Supabase is loaded from local file above - guaranteed to be ready
+var _supabase = window.supabase.createClient(
+    'https://xweqtqlfvwihoesqimwu.supabase.co',
+    'sb_publishable_tEDd-GsFZFSFK-9zqojzIQ_V1wPQKJP'
+);
+
+function showMsg(msg, color) {
+    var el = document.getElementById('msg-area');
+    el.style.display = 'block';
+    el.style.color = color || 'red';
+    el.innerText = msg;
+}
+
+async function doLogin() {
+    var email = document.getElementById('email').value.trim();
+    var password = document.getElementById('password').value;
+    
+    if (!email || !password) {
+        showMsg('Please enter your email and password.', 'red');
+        return;
+    }
+
+    var btn = document.getElementById('login-btn');
+    btn.innerText = 'Logging in...';
+    btn.disabled = true;
+    showMsg('', '');
+
+    try {
+        var result = await _supabase.auth.signInWithPassword({ email: email, password: password });
+        
+        if (result.error) {
+            showMsg('Error: ' + result.error.message, 'red');
+            btn.innerText = 'Login';
+            btn.disabled = false;
+        } else if (result.data && result.data.session) {
+            showMsg('Success! Redirecting...', 'green');
+            setTimeout(function() {
+                window.location.href = 'dashboard.html';
+            }, 500);
+        } else {
+            showMsg('Unexpected response. Please check if you confirmed your email.', 'orange');
+            btn.innerText = 'Login';
+            btn.disabled = false;
+        }
+    } catch(err) {
+        showMsg('System error: ' + err.message, 'red');
+        btn.innerText = 'Login';
+        btn.disabled = false;
+    }
+}
+</script>
+</body>
+</html>
+

@@ -1,0 +1,31 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forgot Password - SmartVolt+</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="supabase.min.js"></script>
+</head>
+<body class="auth-body">
+    <div class="auth-container">
+        <a href="login.html" class="back-btn">❮</a>
+        
+        <h1 class="auth-title mt-4">Reset Password</h1>
+        <p class="auth-subtitle">Enter your email and we will send you a reset link.</p>
+
+        <form id="forgot-form">
+            <div class="input-group">
+                <label>Email</label>
+                <input type="email" id="email" placeholder="Enter your email" class="simple-input" required>
+            </div>
+
+            <button type="submit" class="btn-primary mt-4">Send Reset Link</button>
+        </form>
+        <p id="reset-msg" style="color: #17c671; margin-top:15px; display:none;">Reset link sent successfully!</p>
+    </div>
+    <script src="auth.js?v=2"></script>
+</body>
+</html>
+
+

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics - SmartVolt+</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="supabase.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .segment-ctrl { display: flex; background: #fff; border-radius: 12px; padding: 4px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .segment-btn { flex: 1; text-align: center; padding: 10px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; color: #6C7A89; transition: 0.3s; }
+        .segment-btn.active { background: #001F3F; color: #fff; }
+        
+        .chart-card { background: #fff; border-radius: 20px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+        .chart-title { font-weight: 700; color: #001F3F; font-size: 16px; margin: 0; }
+        .chart-sub { font-size: 12px; color: #6C7A89; margin-top: 2px; margin-bottom: 16px; }
+        .chart-val { font-size: 28px; font-weight: 800; color: #001F3F; margin-bottom: 16px; }
+        .chart-val span { font-size: 14px; font-weight: 600; color: #6C7A89; }
+        
+        .chart-container { position: relative; height: 200px; width: 100%; }
+        .donut-container { position: relative; height: 240px; width: 100%; display: flex; justify-content: center; }
+        .donut-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
+    </style>
+</head>
+<body class="dashboard-body" style="background:#f4f7fa;">
+    <div class="dash-container" style="padding-bottom: 80px;">
+        
+        <!-- Header -->
+        <div style="margin-bottom: 20px;">
+            <h1 style="color: #001F3F; margin: 0; font-size: 24px;">Energy Analytics</h1>
+            <p style="color: #6C7A89; font-size: 13px; margin: 4px 0 0 0;">Understand where your units go</p>
+        </div>
+
+        <!-- Segments -->
+        <div class="segment-ctrl">
+            <div class="segment-btn" onclick="setRange('day')">Day</div>
+            <div class="segment-btn active" onclick="setRange('week')">Week</div>
+            <div class="segment-btn" onclick="setRange('month')">Month</div>
+        </div>
+
+        <!-- Line Chart Card -->
+        <div class="chart-card">
+            <p class="chart-sub m-0" id="line-title">Last 7 days</p>
+            <div class="chart-val" id="line-val">-- <span>kWh</span></div>
+            <div class="chart-container">
+                <canvas id="lineChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Bar Chart Card -->
+        <div class="chart-card">
+            <p class="chart-title">Weekly consumption</p>
+            <p class="chart-sub">This month, by week</p>
+            <div class="chart-container">
+                <canvas id="barChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Doughnut Chart Card -->
+        <div class="chart-card" style="margin-bottom: 40px;">
+            <p class="chart-title">Appliance-wise consumption</p>
+            <p class="chart-sub">This month</p>
+            <div class="donut-container">
+                <canvas id="donutChart"></canvas>
+                <div class="donut-center">
+                    <h2 style="margin:0; color:#001F3F; font-size:28px;" id="donut-val">--</h2>
+                    <p style="margin:0; color:#6C7A89; font-size:12px;">kWh this month</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="bottom-nav">
+        <a href="dashboard.html" class="nav-item"><span class="nav-icon">🏠</span><span>Home</span></a>
+        <a href="appliances.html" class="nav-item"><span class="nav-icon">🔌</span><span>Appliances</span></a>
+        <a href="analytics.html" class="nav-item active"><span class="nav-icon">📊</span><span>Analytics</span></a>
+        <a href="profile.html" class="nav-item"><span class="nav-icon">👤</span><span>Profile</span></a>
+    </div>
+
+    <script>
+    var _supabase = window.supabase.createClient(
+        'https://xweqtqlfvwihoesqimwu.supabase.co',
+        'sb_publishable_tEDd-GsFZFSFK-9zqojzIQ_V1wPQKJP'
+    );
+    
+    var charts = {};
+    var _apps = [];
+
+    async function init() {
+        var res = await _supabase.auth.getSession();
+        if (!res.data || !res.data.session) { window.location.href = 'login.html'; return; }
+        
+        var user = res.data.session.user;
+        var appsRes = await _supabase.from('user_appliances').select('*').eq('user_id', user.id);
+        _apps = appsRes.data || [];
+
+        Chart.defaults.font.family = "'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+        Chart.defaults.color = '#6C7A89';
+        
+        setRange('week'); // Default
+    }
+
+    function destroyCharts() {
+        if(charts.line) charts.line.destroy();
+        if(charts.bar) charts.bar.destroy();
+        if(charts.donut) charts.donut.destroy();
+    }
+
+    function setRange(range) {
+        document.querySelectorAll('.segment-btn').forEach(b => b.classList.remove('active'));
+        event && event.target ? event.target.classList.add('active') : document.querySelectorAll('.segment-btn')[1].classList.add('active');
+        
+        destroyCharts();
+        
+        var dailyKwh = _apps.reduce((s, a) => s + (a.power_watts * a.usage_hours_day) / 1000, 0);
+        var monthlyKwh = _apps.reduce((s, a) => s + (a.power_watts * a.usage_hours_day * (a.days_per_month || 30)) / 1000, 0);
+        var weeklyKwh = dailyKwh * 7;
+
+        var brandGreen = '#22c55e';
+        var darkBlue = '#001F3F';
+        var bgColors = ['#001F3F', '#22c55e', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6', '#64748b'];
+
+        var lineLabels, lineData, barLabels, barData, totalVal, subtitleLine, subtitleBar;
+        var donutData = [];
+        var donutLabels = _apps.map(a => a.name);
+        if (_apps.length === 0) { donutLabels = ['No appliances']; donutData = [1]; }
+
+        if (range === 'day') {
+            totalVal = dailyKwh;
+            document.getElementById('line-title').textContent = "Today's trend";
+            document.getElementById('line-val').innerHTML = totalVal.toFixed(1) + ' <span>kWh</span>';
+            
+            lineLabels = ['6 AM', '10 AM', '2 PM', '6 PM', '10 PM'];
+            lineData = lineLabels.map(() => (dailyKwh/5) * (1 + (Math.random()*0.4-0.2)));
+            
+            document.querySelector('.chart-title').textContent = "Daily consumption";
+            document.querySelector('.chart-sub').textContent = "Today, by time";
+            barLabels = ['Morning', 'Afternoon', 'Evening', 'Night'];
+            barData = barLabels.map(() => (dailyKwh/4) * (1 + (Math.random()*0.4-0.2)));
+
+            if(_apps.length > 0) donutData = _apps.map(a => (a.power_watts * a.usage_hours_day)/1000);
+            document.getElementById('donut-val').textContent = totalVal.toFixed(1);
+            document.querySelectorAll('.chart-sub')[1].textContent = "Today";
+            document.querySelectorAll('.donut-center p')[0].textContent = "kWh today";
+
+        } else if (range === 'week') {
+            totalVal = weeklyKwh;
+            document.getElementById('line-title').textContent = "Last 7 days";
+            document.getElementById('line-val').innerHTML = totalVal.toFixed(1) + ' <span>kWh</span>';
+            
+            lineLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+            lineData = lineLabels.map(() => dailyKwh * (1 + (Math.random()*0.4-0.2)));
+            
+            document.querySelector('.chart-title').textContent = "Weekly consumption";
+            document.querySelector('.chart-sub').textContent = "This week, by day";
+            barLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+            barData = lineData;
+
+            if(_apps.length > 0) donutData = _apps.map(a => ((a.power_watts * a.usage_hours_day)/1000)*7);
+            document.getElementById('donut-val').textContent = Math.round(totalVal);
+            document.querySelectorAll('.chart-sub')[1].textContent = "This week";
+            document.querySelectorAll('.donut-center p')[0].textContent = "kWh this week";
+
+        } else if (range === 'month') {
+            totalVal = monthlyKwh;
+            document.getElementById('line-title').textContent = "This Month";
+            document.getElementById('line-val').innerHTML = Math.round(totalVal) + ' <span>kWh</span>';
+            
+            lineLabels = ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
+            lineData = lineLabels.map(() => (monthlyKwh/4.33) * (1 + (Math.random()*0.4-0.2)));
+            
+            document.querySelector('.chart-title').textContent = "Monthly consumption";
+            document.querySelector('.chart-sub').textContent = "This month, by week";
+            barLabels = lineLabels;
+            barData = lineData;
+
+            if(_apps.length > 0) donutData = _apps.map(a => (a.power_watts * a.usage_hours_day * (a.days_per_month || 30))/1000);
+            document.getElementById('donut-val').textContent = Math.round(totalVal);
+            document.querySelectorAll('.chart-sub')[1].textContent = "This month";
+            document.querySelectorAll('.donut-center p')[0].textContent = "kWh this month";
+        }
+
+        // Render Line
+        charts.line = new Chart(document.getElementById('lineChart'), {
+            type: 'line',
+            data: { labels: lineLabels, datasets: [{ data: lineData, borderColor: brandGreen, backgroundColor: 'rgba(34,197,94,0.1)', borderWidth: 3, tension: 0.4, fill: true, pointBackgroundColor: '#fff', pointBorderColor: brandGreen, pointBorderWidth: 2, pointRadius: 4 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { borderDash: [4,4], color: '#f3f4f6' }, border: { display: false } }, x: { grid: { display: false }, border: { display: false } } } }
+        });
+
+        // Render Bar
+        charts.bar = new Chart(document.getElementById('barChart'), {
+            type: 'bar',
+            data: { labels: barLabels, datasets: [{ data: barData, backgroundColor: darkBlue, borderRadius: 6, barThickness: range==='week'?12:24 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { borderDash: [4,4], color: '#f3f4f6' }, border: { display: false } }, x: { grid: { display: false }, border: { display: false } } } }
+        });
+
+        // Render Donut
+        charts.donut = new Chart(document.getElementById('donutChart'), {
+            type: 'doughnut',
+            data: { labels: donutLabels, datasets: [{ data: donutData, backgroundColor: bgColors, borderWidth: 0, hoverOffset: 4 }] },
+            options: { responsive: true, maintainAspectRatio: false, cutout: '75%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20 } } } }
+        });
+    }
+
+    init();
+    </script>
+</body>
+</html>

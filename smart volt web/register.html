@@ -1,0 +1,143 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account - SmartVolt+</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="supabase.min.js"></script>
+</head>
+<body class="auth-body">
+    <div class="auth-container" style="max-height: 90vh; overflow-y: auto;">
+        <div class="header-logo">
+            <div class="logo-box-small">
+                <svg viewBox="0 0 24 24" fill="white" class="lightning-icon-small"><path d="M13 2.05v6.95h5l-7 13v-6.95H6l7-13z"/></svg>
+            </div>
+            <h2>SmartVolt<span class="plus">+</span></h2>
+        </div>
+        
+        <h1 class="auth-title">Create Account</h1>
+        <p class="auth-subtitle">Join us to start managing your energy smartly.</p>
+
+        <form id="register-form" onsubmit="handleRegister(event)">
+            <div class="input-group">
+                <label>Full Name</label>
+                <div class="input-wrapper">
+                    <span class="icon">👤</span>
+                    <input type="text" id="fullname" placeholder="Enter your full name" required>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Email</label>
+                <div class="input-wrapper">
+                    <span class="icon">✉</span>
+                    <input type="email" id="email" placeholder="Enter your email" required>
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <label>Phone Number</label>
+                <div class="input-wrapper">
+                    <span class="icon">📞</span>
+                    <input type="tel" id="phone" placeholder="+91 98765 43210" required>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Password</label>
+                <div class="input-wrapper">
+                    <span class="icon">🔒</span>
+                    <input type="password" id="password" placeholder="Create a password" required>
+                    <span class="icon cursor-pointer" onclick="togglePassword('password')">👁</span>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Confirm Password</label>
+                <div class="input-wrapper">
+                    <span class="icon">🔒</span>
+                    <input type="password" id="confirm-password" placeholder="Confirm your password" required>
+                    <span class="icon cursor-pointer" onclick="togglePassword('confirm-password')">👁</span>
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <label>Home Type</label>
+                <div class="input-wrapper">
+                    <span class="icon">🏠</span>
+                    <select id="hometype" style="border:none; outline:none; width:100%; background:transparent; padding: 12px 0;">
+                        <option>Apartment</option>
+                        <option>House</option>
+                        <option>Villa</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit" id="reg-btn" class="btn-primary" style="margin-top: 16px;">Create Account</button>
+        </form>
+
+        <div class="auth-footer">
+            <span class="divider">Already have an account?</span>
+            <a href="login.html" class="btn-secondary">Login Here</a>
+        </div>
+    </div>
+    
+<script>
+const SUPABASE_URL = 'https://xweqtqlfvwihoesqimwu.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_tEDd-GsFZFSFK-9zqojzIQ_V1wPQKJP';
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+function togglePassword(id) {
+    const el = document.getElementById(id);
+    if (el.type === "password") { el.type = "text"; } else { el.type = "password"; }
+}
+
+async function handleRegister(e) {
+    e.preventDefault();
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const confirm = document.getElementById('confirm-password').value;
+    const fullName = document.getElementById('fullname').value;
+    const phone = document.getElementById('phone').value;
+    const hometype = document.getElementById('hometype').value;
+
+    if (password !== confirm) { 
+        alert("Passwords do not match!"); 
+        return; 
+    }
+
+    const btn = document.getElementById('reg-btn');
+    const origText = btn.innerText;
+    btn.innerText = 'Creating account...';
+    btn.disabled = true;
+
+    try {
+        const { data, error } = await supabase.auth.signUp({
+            email: email,
+            password: password,
+            options: {
+                data: { full_name: fullName, phone_number: phone, home_type: hometype }
+            }
+        });
+        
+        if(error) {
+            alert("Registration Error: " + error.message);
+            btn.innerText = origText;
+            btn.disabled = false;
+        } else { 
+            alert("Account created successfully! Redirecting to login..."); 
+            setTimeout(() => {
+                window.location.href = "login.html";
+            }, 500);
+        }
+    } catch (err) {
+        alert("System Error: " + err.message);
+        btn.innerText = origText;
+        btn.disabled = false;
+    }
+}
+</script>
+</body>
+</html>
