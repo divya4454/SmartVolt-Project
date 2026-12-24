@@ -19,3 +19,15 @@
 # OS/editor files
 .DS_Store
 Thumbs.db
+# Private credentials
+.env
+.env.*
+!.env.example
+
+# Temporary PHP testing files
+php-check.php
+supabase-test.php
+
+# Temporary files
+*.log
+*.tmp
